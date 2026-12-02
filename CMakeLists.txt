@@ -1,40 +1,29 @@
-project(scriptbots)
-cmake_minimum_required(VERSION 2.8)
-find_package(OpenGL REQUIRED)
-find_package(GLUT REQUIRED)
+cmake_minimum_required(VERSION 3.16)
+project(scriptbots LANGUAGES C CXX)
 
-if (WIN32 AND NOT GLUT_FOUND)
-    find_library(GLUT_LIBRARY NAMES glut PATHS ${CMAKE_CURRENT_SOURCE_DIR})
-    find_library(GLUT32_LIBRARY NAMES glut32 PATHS ${CMAKE_CURRENT_SOURCE_DIR})
-    SET (LOCAL_GLUT32 1)
-endif()
-
-find_package(OpenMP)
-
-if (OPENMP_FOUND)
-    SET (HAVE_OPENMP 1)
-    SET (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-    SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-endif()
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/config.h)
-
-include_directories(${CMAKE_CURRENT_BINARY_DIR} ${OPENGL_INCLUDE_DIRS} ${GLUT_INCLUDE_DIRS})
-
-set( SB_SRCS
-    View.cpp
-    GLView.cpp
-    main.cpp
-    DWRAONBrain.cpp
-    MLPBrain.cpp
-    AssemblyBrain.cpp
-    Agent.cpp
-    World.cpp
-    vmath.cpp )
-
-add_executable(scriptbots  ${SB_SRCS})
-
-if (WIN32 AND NOT GLUT_FOUND)
-    target_link_libraries(scriptbots ${OPENGL_LIBRARIES} ${GLUT_LIBRARY} ${GLUT32_LIBRARY})
+file(GLOB DMATH_KERNELS CONFIGURE_DEPENDS musl/*.c)
+add_library(scriptbots_core STATIC
+    Agent.cpp World.cpp DWRAONBrain.cpp MLPBrain.cpp AssemblyBrain.cpp
+    vmath.cpp rng.cpp dmath.cpp ${DMATH_KERNELS})
+target_include_directories(scriptbots_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+if(MSVC)
+    target_compile_options(scriptbots_core PUBLIC /fp:strict)
 else()
-    target_link_libraries(scriptbots ${OPENGL_LIBRARIES} ${GLUT_LIBRARY})
+    target_compile_options(scriptbots_core PUBLIC -fno-fast-math -ffp-contract=off)
+endif()
+target_compile_features(scriptbots_core PUBLIC cxx_std_17)
+
+add_executable(headless tests/headless.cpp)
+target_link_libraries(headless PRIVATE scriptbots_core)
+
+option(SCRIPTBOTS_BUILD_DESKTOP "Build the desktop window if system GLUT is available" ON)
+if(SCRIPTBOTS_BUILD_DESKTOP)
+    find_package(OpenGL QUIET)
+    find_package(GLUT QUIET)
+    if(OpenGL_FOUND AND GLUT_FOUND)
+        add_executable(scriptbots main.cpp GLView.cpp View.cpp)
+        target_link_libraries(scriptbots PRIVATE scriptbots_core OpenGL::GL GLUT::GLUT)
+    else()
+        message(STATUS "Desktop target skipped: system OpenGL and GLUT are required")
+    endif()
 endif()

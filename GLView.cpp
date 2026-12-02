@@ -1,8 +1,8 @@
 #include "GLView.h"
 
-#include "config.h"
-#ifdef LOCAL_GLUT32
-#include "glut.h"
+#include <cstring>
+#ifdef __APPLE__
+#include <GLUT/glut.h>
 #else
 #include <GL/glut.h>
 #endif
@@ -54,7 +54,7 @@ void drawCircle(float x, float y, float r) {
 
 
 GLView::GLView(World *s) :
-        world(world),
+        world(s),
         paused(false),
         draw(true),
         skipdraw(1),
@@ -97,7 +97,9 @@ void GLView::processMouse(int button, int state, int x, int y)
     }
     
     mousex=x; mousey=y;
-    downb[button]=1-state; //state is backwards, ah well
+    if (button >= 0 && button < 3) {
+        downb[button]=1-state; //state is backwards, ah well
+    }
 }
 
 void GLView::processMouseActiveMotion(int x, int y)

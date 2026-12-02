@@ -1,3 +1,4 @@
+#include "dmath.h"
 #include "MLPBrain.h"
 using namespace std;
 
@@ -108,7 +109,7 @@ void MLPBrain::tick(vector< float >& in, vector< float >& out)
         acc+= abox->bias;
         
         //put through sigmoid
-        acc= 1.0/(1.0+exp(-acc));
+        acc= 1.0/(1.0+dmath::exp(-acc));
         
         abox->target= acc;
     }

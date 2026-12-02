@@ -1,3 +1,4 @@
+#include "dmath.h"
 #include "World.h"
 
 #include <ctime>
@@ -30,6 +31,8 @@ World::World() :
     numHerbivore.resize(200, 0);
     ptr=0;
 }
+
+World::~World() = default;
 
 void World::update()
 {
@@ -137,8 +140,8 @@ void World::update()
                     if (agents[j].health>0) {
                         float d= (agents[i].pos-agents[j].pos).length();
                         if (d<conf::FOOD_DISTRIBUTION_RADIUS) {
-                            agents[j].health += 5*(1-agents[j].herbivore)*(1-agents[j].herbivore)/pow(numaround,1.25)*agemult;
-                            agents[j].repcounter -= conf::REPMULT*(1-agents[j].herbivore)*(1-agents[j].herbivore)/pow(numaround,1.25)*agemult; //good job, can use spare parts to make copies
+                            agents[j].health += 5*(1-agents[j].herbivore)*(1-agents[j].herbivore)/dmath::pow(numaround,1.25)*agemult;
+                            agents[j].repcounter -= conf::REPMULT*(1-agents[j].herbivore)*(1-agents[j].herbivore)/dmath::pow(numaround,1.25)*agemult; //good job, can use spare parts to make copies
                             if (agents[j].health>2) agents[j].health=2; //cap it!
                             agents[j].initEvent(30,1,1,1); //white means they ate! nice
                         }
@@ -162,7 +165,8 @@ void World::update()
         if (agents[i].repcounter<0 && agents[i].health>0.65 && modcounter%15==0 && randf(0,1)<0.1) { //agent is healthy and is ready to reproduce. Also inject a bit non-determinism
             //agents[i].health= 0.8; //the agent is left vulnerable and weak, a bit
             reproduce(i, agents[i].MUTRATE1, agents[i].MUTRATE2); //this adds conf::BABIES new agents to agents[]
-            agents[i].repcounter= agents[i].herbivore*randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1) + (1-agents[i].herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
+            const float herbInterval = randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1);
+            agents[i].repcounter= agents[i].herbivore*herbInterval + (1-agents[i].herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
         }
     }
 
@@ -295,8 +299,8 @@ void World::setInputs()
         a->in[13]= cap(r[2]);
         a->in[14]= cap(g[2]);
         a->in[15]= cap(b[2]);
-        a->in[16]= abs(sin(modcounter/a->clockf1));
-        a->in[17]= abs(sin(modcounter/a->clockf2));
+        a->in[16]= abs(dmath::sin(modcounter/a->clockf1));
+        a->in[17]= abs(dmath::sin(modcounter/a->clockf2));
         a->in[18]= cap(hearaccum);
         a->in[19]= cap(blood);
         
@@ -464,7 +468,6 @@ void World::processOutputs()
 
 void World::brainsTick()
 {
-    #pragma omp parallel for
     for (int i=0;i<agents.size();i++) {
         agents[i].tick();
     }
@@ -622,7 +625,7 @@ void World::processMouse(int button, int state, int x, int y)
          float d;
 
          for (int i=0;i<agents.size();i++) {
-             d= pow(x-agents[i].pos.x,2)+pow(y-agents[i].pos.y,2);
+             d= dmath::pow(x-agents[i].pos.x,2)+dmath::pow(y-agents[i].pos.y,2);
                  if (d<mind) {
                      mind=d;
                      mini=i;

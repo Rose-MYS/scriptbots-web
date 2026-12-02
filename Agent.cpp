@@ -12,7 +12,9 @@
 using namespace std;
 Agent::Agent()
 {
-    pos= Vector2f(randf(0,conf::WIDTH),randf(0,conf::HEIGHT));
+    // GCC sampled y first in the native release. Make that order portable.
+    const float initialY = randf(0,conf::HEIGHT);
+    pos= Vector2f(randf(0,conf::WIDTH),initialY);
     angle= randf(-M_PI,M_PI);
     health= 1.0+randf(0,0.1);
     age=0;
@@ -36,7 +38,8 @@ Agent::Agent()
     temperature_preference=randf(0,1);
     hybrid= false;
     herbivore= randf(0,1);
-    repcounter= herbivore*randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1) + (1-herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
+    const float herbInterval = randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1);
+    repcounter= herbivore*herbInterval + (1-herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
 
     id=0;
     
@@ -92,14 +95,16 @@ Agent Agent::reproduce(float MR, float MR2)
     //we want to spawn behind so that agents dont accidentally eat their young right away
     Vector2f fb(conf::BOTRADIUS,0);
     fb.rotate(-a2.angle);
-    a2.pos= this->pos + fb + Vector2f(randf(-conf::BOTRADIUS*2,conf::BOTRADIUS*2), randf(-conf::BOTRADIUS*2,conf::BOTRADIUS*2));
+    const float offsetY = randf(-conf::BOTRADIUS*2,conf::BOTRADIUS*2);
+    a2.pos= this->pos + fb + Vector2f(randf(-conf::BOTRADIUS*2,conf::BOTRADIUS*2), offsetY);
     if (a2.pos.x<0) a2.pos.x= conf::WIDTH+a2.pos.x;
     if (a2.pos.x>=conf::WIDTH) a2.pos.x= a2.pos.x-conf::WIDTH;
     if (a2.pos.y<0) a2.pos.y= conf::HEIGHT+a2.pos.y;
     if (a2.pos.y>=conf::HEIGHT) a2.pos.y= a2.pos.y-conf::HEIGHT;
 
     a2.gencount= this->gencount+1;
-    a2.repcounter= a2.herbivore*randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1) + (1-a2.herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
+    const float herbInterval = randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1);
+    a2.repcounter= a2.herbivore*herbInterval + (1-a2.herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
 
     //noisy attribute passing
     a2.MUTRATE1= this->MUTRATE1;

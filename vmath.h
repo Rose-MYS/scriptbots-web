@@ -68,6 +68,7 @@
 #ifndef __vmath_Header_File__
 #define __vmath_Header_File__
 
+#include "dmath.h"
 #include <cmath>
 #include <cstring>
 #include <iostream>
@@ -448,14 +449,14 @@ namespace VMATH_NAMESPACE
 	 float get_angle()
 	 {
 		if(x==0 && y==0) return 0;
-		return atan2(y, x);
+		return dmath::atan2(y, x);
 	 }
 	
 	 //rotate this angle by a counterclockwise
 	 void rotate(float a)
 	 {
-		 float c= cos(a);
-		 float s= sin(a);
+		 float c= dmath::cos(a);
+		 float s= dmath::sin(a);
 		 float x2= x*c - y*s;
 		 y= x*s + y*c;
 		 x= x2;
@@ -465,7 +466,7 @@ namespace VMATH_NAMESPACE
 	 float angle_between(const Vector2<T>& other){
 		 float cross= x*other.y - y*other.x;
 		 float dot= x*other.x + y*other.y;
-		 return atan2(cross,dot);
+		 return dmath::atan2(cross,dot);
 	 }
     
 	 //-------------[ conversion ]-----------------------------
@@ -915,12 +916,12 @@ namespace VMATH_NAMESPACE
 	  */
 	 void rotate(T ax, T ay, T az) 
 	 {
-	    T a = cos(DEG2RAD(ax));
-	    T b = sin(DEG2RAD(ax));
-	    T c = cos(DEG2RAD(ay));
-	    T d = sin(DEG2RAD(ay));
-	    T e = cos(DEG2RAD(az));
-	    T f = sin(DEG2RAD(az));
+	    T a = dmath::cos(DEG2RAD(ax));
+	    T b = dmath::sin(DEG2RAD(ax));
+	    T c = dmath::cos(DEG2RAD(ay));
+	    T d = dmath::sin(DEG2RAD(ay));
+	    T e = dmath::cos(DEG2RAD(az));
+	    T f = dmath::sin(DEG2RAD(az));
 	    T nx = c * e * x - c * f * y + d * z;
 	    T ny = (a * f + b * d * e) * x + (a * e - b * d * f) * y - b * c * z;
 	    T nz = (b * f - a * d * e) * x + (a * d * f + b * e) * y + a * c * z;
@@ -1507,12 +1508,12 @@ namespace VMATH_NAMESPACE
 	 static Matrix3<T> createRotationAroundAxis(T a, T b, T c)
 	 {
 	    Matrix3<T> ma, mb, mc;
-	    float ac = cos(a);
-	    float as = sin(a);
-	    float bc = cos(b);
-	    float bs = sin(b);
-	    float cc = cos(c);
-	    float cs = sin(c);
+	    float ac = dmath::cos(a);
+	    float as = dmath::sin(a);
+	    float bc = dmath::cos(b);
+	    float bs = dmath::sin(b);
+	    float cc = dmath::cos(c);
+	    float cs = dmath::sin(c);
 
 	    ma.at(1,1) = ac;
 	    ma.at(2,1) = as;
@@ -1908,12 +1909,12 @@ namespace VMATH_NAMESPACE
 	 static Matrix4<T> createRotationAroundAxis(T a, T b, T c)
 	 {
 	    Matrix4<T> ma, mb, mc;
-	    float ac = cos(a);
-	    float as = sin(a);
-	    float bc = cos(b);
-	    float bs = sin(b);
-	    float cc = cos(c);
-	    float cs = sin(c);
+	    float ac = dmath::cos(a);
+	    float as = dmath::sin(a);
+	    float bc = dmath::cos(b);
+	    float bs = dmath::sin(b);
+	    float cc = dmath::cos(c);
+	    float cs = dmath::sin(c);
 
 	    ma.at(1,1) = ac;
 	    ma.at(2,1) = as;
@@ -2740,8 +2741,8 @@ namespace VMATH_NAMESPACE
 	 static Quaternion<T> fromAxisRot(Vector3<T> axis, float angleDeg)
 	 {
 	    double angleRad = DEG2RAD(angleDeg);
-	    double sa2 = std::sin(angleRad/2);
-	    double ca2 = std::cos(angleRad/2);
+	    double sa2 = dmath::sin(angleRad/2);
+	    double ca2 = dmath::cos(angleRad/2);
 	    return Quaternion<T>( ca2, axis * sa2);
 	 }
 	
@@ -3002,7 +3003,7 @@ namespace VMATH_NAMESPACE
 	 {
 	    Quaternion<T> ret;
 	    T cosTheta = w * q2.w + v.x * q2.v.x + v.y *q2.v.y + v.z * q2.v.z;
-	    T theta = (T) acos(cosTheta);
+	    T theta = (T) dmath::acos(cosTheta);
 	    if (fabs(theta) < epsilon)
 	    {
 	       ret = *this;
@@ -3017,8 +3018,8 @@ namespace VMATH_NAMESPACE
 	       }
 	       else
 	       {
-		  T rA = (T)sin((1.0 - r) * theta) / sinTheta;
-		  T rB = (T)sin(r * theta) / sinTheta;
+		  T rA = (T)dmath::sin((1.0 - r) * theta) / sinTheta;
+		  T rB = (T)dmath::sin(r * theta) / sinTheta;
 									
 		  ret.w = w * rA + q2.w * rB;
 		  ret.v.x = v.x * rA + q2.v.x * rB;

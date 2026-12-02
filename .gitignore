@@ -4,3 +4,5 @@
 Debug/
 Release/
 build/
+/web/scriptbots.js
+/web/scriptbots.wasm

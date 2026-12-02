@@ -1,9 +1,10 @@
 #include "GLView.h"
 #include "World.h"
 
-#include "config.h"
-#ifdef LOCAL_GLUT32
-    #include "glut.h"
+#include "rng.h"
+#include <ctime>
+#ifdef __APPLE__
+    #include <GLUT/glut.h>
 #else
     #include <GL/glut.h>
 #endif
@@ -13,7 +14,7 @@
 
 GLView* GLVIEW = new GLView(0);
 int main(int argc, char **argv) {
-    srand(time(0));
+    rng::seed(static_cast<std::uint32_t>(std::time(nullptr)));
     if (conf::WIDTH%conf::CZ!=0 || conf::HEIGHT%conf::CZ!=0) printf("CAREFUL! The cell size variable conf::CZ should divide evenly into  both conf::WIDTH and conf::HEIGHT! It doesn't right now!");
     
     

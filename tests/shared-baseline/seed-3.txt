@@ -1,0 +1,11 @@
+step=200 epoch=0 agents=72 herb=30 carn=42 x=224796.271107 y=104992.407030 health=70.041232
+step=400 epoch=0 agents=74 herb=32 carn=42 x=238452.326252 y=104315.143966 health=66.657244
+step=600 epoch=0 agents=76 herb=33 carn=43 x=245818.132832 y=111781.679663 health=63.181823
+step=800 epoch=0 agents=77 herb=34 carn=43 x=256951.725681 y=114582.913113 health=60.130892
+step=1000 epoch=0 agents=78 herb=33 carn=45 x=271510.020599 y=121969.384316 health=56.792214
+step=1200 epoch=0 agents=80 herb=34 carn=46 x=262538.414127 y=121392.364777 health=53.014887
+step=1400 epoch=0 agents=81 herb=34 carn=47 x=273560.509331 y=116135.049048 health=49.091869
+step=1600 epoch=0 agents=83 herb=35 carn=48 x=279067.625712 y=118608.102743 health=45.153413
+step=1800 epoch=0 agents=84 herb=35 carn=49 x=288565.364517 y=126242.507822 health=41.235053
+step=2000 epoch=0 agents=73 herb=33 carn=40 x=250168.241302 y=104250.715428 health=37.388553
+checksum=9e7477abd8fd964e
