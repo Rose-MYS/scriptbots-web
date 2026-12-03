@@ -59,6 +59,9 @@ public:
 
     float give;    //is this agent attempting to give food to other agent?
 
+    int parentid = -1;
+    int birthStep = 0;
+    float lastDistance = 0;
     int id; 
 
     //inhereted stuff

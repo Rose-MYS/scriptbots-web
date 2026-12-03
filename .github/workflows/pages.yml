@@ -13,6 +13,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: make diffutils mingw-w64-x86_64-gcc
+      - name: Compare MinGW with both shared baselines
+        shell: msys2 {0}
+        run: make -j4 test
+      - name: Verify PowerShell regression entry point
+        shell: msys2 {0}
+        run: pwsh -NoProfile -File tests/regress.ps1
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -32,7 +50,7 @@ jobs:
           path: web
 
   deploy:
-    needs: build
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     permissions:
       pages: write

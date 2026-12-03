@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <title>ScriptBots · 人工生命观察台</title>
   <script defer src="scriptbots.js"></script>
+  <script defer src="v2.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -17,11 +18,24 @@
 <main>
   <section class="workspace" aria-label="世界与种群">
     <section class="world-card"><div class="section-head"><h2>世界观察窗</h2><div class="view-tools"><output id="zoom">100%</output><button id="fit">全图</button></div></div>
-      <div class="field"><canvas id="world" aria-label="模拟世界，点选个体，拖动平移，滚轮缩放"></canvas><span id="extent" class="extent"></span><span id="frozen" hidden>只算不画 · 画面已冻结</span></div>
+      <div id="tools" class="toolstrip" role="group" aria-label="上帝工具栏">
+        <button data-tool="select" aria-pressed="true" title="点选个体，拖动平移">⌖ 选择</button>
+        <button data-tool="food" aria-pressed="false" title="点击或拖动撒食物">⁙ 撒食物</button>
+        <button data-tool="herb" aria-pressed="false" title="在点击处放下一只草食者">♧ 放草食</button>
+        <button data-tool="carn" aria-pressed="false" title="在点击处放下一只肉食者">◆ 放肉食</button>
+        <button data-tool="clear" aria-pressed="false" title="清空预览圈内的虫子和食物">◌ 清空区域</button>
+        <button id="breed" disabled title="让当前选中的虫子生一窝">⑂ 生一窝</button>
+        <label id="brush" hidden>半径 <input id="radius" type="range"><output id="radius-value"></output></label>
+      </div>
+      <div class="field"><canvas id="world" aria-label="模拟世界，点选个体，拖动平移，滚轮缩放"></canvas><span id="feedback" role="status" hidden></span><span id="extent" class="extent"></span><span id="frozen" hidden>只算不画 · 画面已冻结</span></div>
       <div class="controls"><div class="control-row"><button id="pause" class="primary">暂停</button><button id="step">单步</button>
         <label>步 / 帧 <select id="speed"><option>1</option><option>2</option><option>5</option><option>10</option><option>50</option></select></label>
         <label class="check"><input id="fast" type="checkbox">只算不画</label></div>
         <form id="restart"><label for="seed">种子</label><input id="seed" type="number" min="0" max="4294967295" step="1" required value="1"><button>重开</button></form>
+      </div>
+      <div class="jumpbar"><h3>快进看结局</h3>
+        <div id="jumps"><button data-jump="1000">+1000 步</button><button data-jump="10000">+1 万步</button><button data-jump="50000">+5 万步</button></div>
+        <div id="progress-row" hidden><progress id="progress"></progress><output id="progress-label"></output><button id="cancel">取消</button></div>
       </div>
     </section>
     <section class="chart-card"><div class="section-head"><h2>种群曲线</h2><div class="legend"><span class="herb">草食 <b id="herb">—</b></span><span class="carn">肉食 <b id="carn">—</b></span></div></div>
@@ -30,8 +44,17 @@
   </section>
   <aside><div class="section-head"><h2>个体观察</h2><b id="agent-id" class="tag">未选中</b></div>
     <div id="empty"><div class="lens" aria-hidden="true"><i></i></div><h3>点选一只虫子</h3><p>在世界中点击个体，查看它的身体属性和大脑信号。</p><p class="hint">拖动平移 · 滚轮放大</p></div>
+    <div id="family" hidden>
+      <div class="pet"><label for="pet-name">名字</label><input id="pet-name" maxlength="32" placeholder="给它起个名字"><label class="check"><input id="follow" type="checkbox">跟随</label></div>
+      <div id="loss" role="status" hidden></div><div id="successors"></div>
+      <h3>家谱</h3><div id="relatives"></div>
+    </div>
     <div id="inspection" hidden><dl id="attributes"></dl><div class="brain-head"><h3>大脑信号</h3><div role="group" aria-label="信号方向"><button id="inputs" aria-pressed="true">输入</button><button id="outputs" aria-pressed="false">输出</button></div></div><div id="signals"></div></div>
   </aside>
 </main>
+<dialog id="comparison" aria-labelledby="comparison-title">
+  <div class="compare-head"><div><h2 id="comparison-title">快进前后</h2><p id="compare-range"></p></div><form method="dialog"><button autofocus>关闭</button></form></div>
+  <table><thead><tr><th>种群指标</th><th>开始</th><th>结束</th><th>变化</th></tr></thead><tbody id="compare-values"></tbody></table>
+</dialog>
 <footer><span>原作者 Andrej Karpathy、Casey Link</span><a href="https://github.com/karpathy/scriptsbots">原仓库 ↗</a><span>Licence: BSD</span><span>翻新：Rose-MYS</span></footer>
 </body></html>

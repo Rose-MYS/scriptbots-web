@@ -2,6 +2,7 @@
 #include "World.h"
 
 #include <ctime>
+#include <cmath>
 
 #include "settings.h"
 #include "helpers.h"
@@ -36,6 +37,7 @@ World::~World() = default;
 
 void World::update()
 {
+    ++elapsed;
     modcounter++;
 
     //Process periodic events
@@ -154,6 +156,7 @@ void World::update()
     vector<Agent>::iterator iter= agents.begin();
     while (iter != agents.end()) {
         if (iter->health <=0) {
+            archive(*iter);
             iter= agents.erase(iter);
         } else {
             ++iter;
@@ -351,6 +354,7 @@ void World::processOutputs()
         Vector2f v(conf::BOTRADIUS/2, 0);
         v.rotate(a->angle + M_PI/2);
 
+        const Vector2f startPosition = a->pos;
         Vector2f w1p= a->pos+ v; //wheel positions
         Vector2f w2p= a->pos- v;
 
@@ -375,6 +379,7 @@ void World::processOutputs()
         a->angle += BW2;
         if (a->angle>M_PI) a->angle= -M_PI + (a->angle-M_PI);
 
+        a->lastDistance = (a->pos - startPosition).length();
         //wrap around the map
         if (a->pos.x<0) a->pos.x= conf::WIDTH+a->pos.x;
         if (a->pos.x>=conf::WIDTH) a->pos.x= a->pos.x-conf::WIDTH;
@@ -477,6 +482,7 @@ void World::addRandomBots(int num)
 {
     for (int i=0;i<num;i++) {
         Agent a;
+        a.birthStep = elapsed;
         a.id= idcounter;
         idcounter++;
         agents.push_back(a);
@@ -512,6 +518,7 @@ void World::positionOfInterest(int type, float &xi, float &yi) {
 void World::addCarnivore()
 {
     Agent a;
+    a.birthStep = elapsed;
     a.id= idcounter;
     idcounter++;
     a.herbivore= randf(0, 0.1);
@@ -521,6 +528,7 @@ void World::addCarnivore()
 void World::addHerbivore()
 {
     Agent a;
+    a.birthStep = elapsed;
     a.id= idcounter;
     idcounter++;
     a.herbivore= randf(0.9, 1);
@@ -552,6 +560,7 @@ void World::addNewByCrossover()
 
 
     //maybe do mutation here? I dont know. So far its only crossover
+    anew.birthStep = elapsed;
     anew.id= idcounter;
     idcounter++;
     agents.push_back(anew);
@@ -566,6 +575,7 @@ void World::reproduce(int ai, float MR, float MR2)
     for (int i=0;i<conf::BABIES;i++) {
 
         Agent a2 = agents[ai].reproduce(MR,MR2);
+        a2.birthStep = elapsed;
         a2.id= idcounter;
         idcounter++;
         agents.push_back(a2);
@@ -600,8 +610,92 @@ void World::writeReport()
 }
 
 
+// 2026 新增，原版没有
+namespace {
+bool validPoint(float x, float y) {
+    return x >= 0 && x < conf::WIDTH && y >= 0 && y < conf::HEIGHT;
+}
+bool inside(float px, float py, float x, float y, float radius) {
+    const double dx = double(px) - x, dy = double(py) - y;
+    return dx*dx + dy*dy <= double(radius)*radius;
+}
+LifeRecord life(const Agent& a, int death = -1) {
+    return {a.id, a.parentid, a.gencount, a.birthStep, death};
+}
+}
+
+void World::archive(const Agent& a) {
+    deceased.push_back(life(a, elapsed));
+    if (deceased.size() > 20000) deceased.pop_front();
+}
+
+bool World::lifeRecord(int id, LifeRecord& record) const {
+    for (const auto& a : agents) {
+        if (a.id == id) { record = life(a); return true; }
+    }
+    for (const auto& r : deceased) {
+        if (r.id == id) { record = r; return true; }
+    }
+    return false;
+}
+
+std::vector<LifeRecord> World::childrenOf(int id) const {
+    std::vector<LifeRecord> children;
+    for (const auto& r : deceased) if (r.parentid == id) children.push_back(r);
+    for (const auto& a : agents) if (a.parentid == id) children.push_back(life(a));
+    return children;
+}
+
+void World::paintFood(float x, float y, float radius, float value) {
+    for (int i = 0; i < FW; ++i)
+        for (int j = 0; j < FH; ++j)
+            if (inside((i+.5f)*conf::CZ, (j+.5f)*conf::CZ, x, y, radius))
+                food[i][j] = value;
+}
+
+void World::addFoodAt(float x, float y, float radius) {
+    if (!validPoint(x,y) || !std::isfinite(radius) || radius < 0) return;
+    history.push_back({elapsed, "add_food", {x,y,radius}});
+    paintFood(x,y,radius,conf::FOODMAX);
+}
+
+int World::addAgentAt(float x, float y, int kind) {
+    if (!validPoint(x,y) || (kind != 0 && kind != 1)) return -1;
+    history.push_back({elapsed, "add_agent", {x,y,double(kind)}});
+    if (kind == 0) addHerbivore(); else addCarnivore();
+    agents.back().pos = Vector2f(x,y);
+    return agents.back().id;
+}
+
+int World::clearArea(float x, float y, float radius) {
+    if (!validPoint(x,y) || !std::isfinite(radius) || radius < 0) return 0;
+    history.push_back({elapsed, "clear_area", {x,y,radius}});
+    paintFood(x,y,radius,0);
+    int count = 0;
+    for (auto it = agents.begin(); it != agents.end();) {
+        if (inside(it->pos.x,it->pos.y,x,y,radius)) {
+            archive(*it);
+            it = agents.erase(it);
+            ++count;
+        } else ++it;
+    }
+    return count;
+}
+
+bool World::forceReproduce(int id) {
+    history.push_back({elapsed, "force_reproduce", {double(id)}});
+    for (size_t i = 0; i < agents.size(); ++i) {
+        if (agents[i].id == id) {
+            reproduce(i, agents[i].MUTRATE1, agents[i].MUTRATE2);
+            return true;
+        }
+    }
+    return false;
+}
+
 void World::reset()
 {
+    for (const auto& a : agents) archive(a);
     agents.clear();
     addRandomBots(conf::NUMBOTS);
 }

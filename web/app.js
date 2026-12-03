@@ -68,7 +68,7 @@ const renderer = {
     },
     sbAgent(id,x,y,angle,r,g,b,health,spike,herbivore,isSelected) {
         const size = Math.max(geometry.radius, 2.7/frameScale);
-        visibleAgents.push({x,y,size});
+        visibleAgents.push({id,x,y,size});
         ctx.save();
         ctx.translate(x,y);
         ctx.rotate(angle);
@@ -84,7 +84,7 @@ const renderer = {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
-        if (isSelected) {
+        if (id === selected) {
             ctx.strokeStyle='#ffd087';
             ctx.lineWidth=2/frameScale;
             ctx.beginPath();
@@ -95,9 +95,16 @@ const renderer = {
             ctx.fillText('#'+id,x+size+8/frameScale,y-3/frameScale);
         }
     },
-    sbEndFrame() { ctx.restore(); }
+    sbEndFrame() { drawBrush(); ctx.restore(); }
 };
-function draw() { if (engine && !el('fast').checked) engine._sb_draw(1); }
+function draw() {
+    if (!engine || el('fast').checked || jump) return;
+    if (following) {
+        const a = read(engine._sb_agent_info(selected));
+        if (a) { camera.x = a.x; camera.y = a.y; }
+    }
+    engine._sb_draw(1);
+}
 function chart() {
     const {w,h,ratio}=surface(graph);
     plot.setTransform(ratio,0,0,ratio,0,0);
@@ -141,9 +148,9 @@ function advance(n) {
 }
 function inspect() {
     const info = selected < 0 ? null : read(engine._sb_agent_info(selected));
-    if (!info) selected=-1;
-    el('empty').hidden=!!info; el('inspection').hidden=!info;
-    el('agent-id').textContent=info ? '#'+selected : '未选中';
+    updateFamily(info);
+    el('empty').hidden=selected>=0; el('inspection').hidden=!info;
+    el('agent-id').textContent=selected>=0 ? displayName(selected) : '未选中';
     if (!info) return;
     const props=el('attributes');
     if (!props.children.length) {
@@ -199,10 +206,11 @@ function restart() {
     steps=0; selected=-1; samples=[]; running=true;
     el('fast').checked=false; tab='inputs';
     el('extent').textContent=geometry.width+' × '+geometry.height;
-    fit(); sample(); status(); draw(); panels();
+    resetV2(); fit(); sample(); status(); draw(); panels();
 }
 function animate(now) {
-    if (running) {
+    if (jump) advanceJump();
+    else if (running) {
         const perFrame=Number(el('speed').value);
         advance(perFrame);
         if (el('fast').checked) {
@@ -220,13 +228,13 @@ function animate(now) {
 function controls() {
     el('pause').onclick=()=>{ running=!running; status(); panels(); };
     el('step').onclick=()=>{ running=false; advance(1); status(); draw(); panels(); };
-    el('fit').onclick=()=>{ el('fast').checked=false; fit(); status(); draw(); };
+    el('fit').onclick=()=>{ el('fast').checked=false; setFollow(false); fit(); status(); draw(); };
     el('fast').onchange=()=>{ status(); draw(); };
     el('restart').onsubmit=e=>{ e.preventDefault(); restart(); };
     for (const name of ['inputs','outputs']) el(name).onclick=()=>{ tab=name; inspect(); };
     field.addEventListener('wheel',e=>{
         e.preventDefault();
-        if (el('fast').checked) return;
+        if (el('fast').checked || jump) return;
         const at=worldPoint(e.offsetX,e.offsetY);
         camera.zoom=clamp(camera.zoom*Math.exp(-e.deltaY*.0015),.5,40);
         const after=worldPoint(e.offsetX,e.offsetY);
@@ -235,20 +243,33 @@ function controls() {
     },{passive:false});
     let drag=null;
     field.onpointerdown=e=>{
-        if (el('fast').checked || drag || e.button!==0) return;
+        if (el('fast').checked || jump || drag || e.button!==0) return;
         drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y,moved:false};
         field.setPointerCapture(e.pointerId);
+        if (tool === 'food') applyTool(worldPoint(e.offsetX,e.offsetY));
     };
     field.onpointermove=e=>{
-        if (!drag || drag.id!==e.pointerId) return;
+        hoverPoint = worldPoint(e.offsetX,e.offsetY);
+        if (!drag || drag.id!==e.pointerId) {
+            if (isBrush()) draw();
+            return;
+        }
         const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
         if (Math.hypot(dx,dy)>3) drag.moved=true;
-        if (drag.moved) {camera.x=drag.cx-dx/scale(); camera.y=drag.cy-dy/scale(); draw();}
+        if (drag.moved && tool === 'select') {
+            setFollow(false); camera.x=drag.cx-dx/scale(); camera.y=drag.cy-dy/scale();
+        } else if (drag.moved && tool === 'food') {
+            applyTool(hoverPoint);
+        }
+        draw();
     };
+    field.onpointerleave=()=>{hoverPoint=null; if (isBrush()) draw();};
     field.onpointercancel=()=>{drag=null;};
     field.onpointerup=e=>{
         if (!drag || drag.id!==e.pointerId) return;
-        if (!drag.moved) {
+        if (tool !== 'select') {
+            if (tool !== 'food') applyTool(worldPoint(e.offsetX,e.offsetY));
+        } else if (!drag.moved) {
             let p=worldPoint(e.offsetX,e.offsetY);
             let nearest=Infinity;
             const at=p;
@@ -256,7 +277,7 @@ function controls() {
                 const d=Math.hypot(a.x-at.x,a.y-at.y);
                 if (d<=a.size && d<nearest) { nearest=d; p=a; }
             }
-            selected=engine._sb_select(p.x,p.y); draw(); inspect();
+            chooseAgent(engine._sb_select(p.x,p.y));
         }
         drag=null;
     };
@@ -265,7 +286,7 @@ function controls() {
 async function start() {
     try {
         engine=await createScriptBots(renderer);
-        controls(); restart(); requestAnimationFrame(animate);
+        controls(); controlsV2(); restart(); requestAnimationFrame(animate);
     } catch (err) {
         el('status').textContent='载入失败，请检查本地构建与 HTTP 服务';
         console.error(err);

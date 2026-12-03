@@ -1,0 +1,8 @@
+# Completed steps; commands sharing a step run in file order.
+0 add_food 1500 850 220
+0 add_agent 1500 850 0
+0 force_reproduce 70
+12 add_agent 4500 2100 1
+12 clear_area 4500 2100 160
+200 add_food 3000 1500 400
+731 clear_area 1500 850 280

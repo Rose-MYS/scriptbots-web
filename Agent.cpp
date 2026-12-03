@@ -102,6 +102,7 @@ Agent Agent::reproduce(float MR, float MR2)
     if (a2.pos.y<0) a2.pos.y= conf::HEIGHT+a2.pos.y;
     if (a2.pos.y>=conf::HEIGHT) a2.pos.y= a2.pos.y-conf::HEIGHT;
 
+    a2.parentid = id;
     a2.gencount= this->gencount+1;
     const float herbInterval = randf(conf::REPRATEH-0.1,conf::REPRATEH+0.1);
     a2.repcounter= a2.herbivore*herbInterval + (1-a2.herbivore)*randf(conf::REPRATEC-0.1,conf::REPRATEC+0.1);
@@ -157,6 +158,7 @@ Agent Agent::crossover(const Agent& other)
     //this could be made faster by returning a pointer
     //instead of returning by value
     Agent anew;
+    anew.parentid = id; // Primary parent is the receiver of crossover().
     anew.hybrid=true; //set this non-default flag
     anew.gencount= this->gencount;
     if (other.gencount<anew.gencount) anew.gencount= other.gencount;

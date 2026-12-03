@@ -5,12 +5,34 @@
 #include "Agent.h"
 #include "settings.h"
 #include <vector>
+#include <deque>
+#include <string>
+
+struct LifeRecord {
+    int id, parentid, generation, birth, death;
+};
+
+struct Intervention {
+    int step;
+    std::string type;
+    std::vector<double> args;
+};
 class World
 {
 public:
     World();
     ~World();
     
+    // 2026 新增，原版没有
+    void addFoodAt(float x, float y, float radius);
+    int addAgentAt(float x, float y, int kind);
+    int clearArea(float x, float y, float radius);
+    bool forceReproduce(int id);
+    int step() const { return elapsed; }
+    const std::vector<Intervention>& interventions() const { return history; }
+    bool lifeRecord(int id, LifeRecord& record) const;
+    std::vector<LifeRecord> childrenOf(int id) const;
+
     void update();
     void reset();
     
@@ -53,6 +75,12 @@ private:
     
     void reproduce(int ai, float MR, float MR2);
     
+    int elapsed = 0;
+    std::deque<LifeRecord> deceased;
+    std::vector<Intervention> history;
+    void archive(const Agent& agent);
+    void paintFood(float x, float y, float radius, float value);
+
     int modcounter;
     int current_epoch;
     int idcounter;
